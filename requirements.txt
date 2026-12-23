@@ -1,3 +1,4 @@
 Flask>=3.0,<4
 Pillow>=10   # strongly recommended: cleans and resizes uploaded photos
 # gunicorn   # only for Linux production servers
+gunicorn>=22,<24
