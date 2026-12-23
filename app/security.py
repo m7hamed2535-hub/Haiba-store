@@ -11,7 +11,7 @@ from . import db
 
 HASH_METHOD = "pbkdf2:sha256:600000"  # available on every Python build, including Pydroid
 MIN_PASSWORD = 10
-SESSION_IDLE_SECONDS = 2 * 60 * 60
+SESSION_IDLE_SECONDS = 14 * 24 * 60 * 60
 _DUMMY_HASH = None
 
 
@@ -57,7 +57,7 @@ def authenticate_owner(password: str):
 
 def log_in(admin):
     session.clear()
-    session.permanent = False
+    session.permanent = True
     session["admin_id"] = admin["id"]
     session["version"] = admin["session_version"]
     session["seen"] = time.time()
