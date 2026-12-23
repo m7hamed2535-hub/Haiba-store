@@ -69,8 +69,10 @@
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ items: cart(), code: form ? form.code.value : "", zone: form ? form.zone.value || null : null }),
       });
-      if (!response.ok) throw new Error(response.status);
-      const data = await response.json();
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || `${S.error} (${response.status})`);
+      }
       if (mine !== request) return;
       quote = data;
       // keep storage in step with what the shop can actually supply
@@ -78,10 +80,11 @@
       paintCount();
       views.forEach((view) => drawCart(view, data));
       if (form) drawCheckout(data);
-    } catch {
+    } catch (err) {
       if (mine !== request) return;
+      const message = err instanceof TypeError ? S.error : (err.message || S.error);
       views.forEach((view) => view.replaceChildren(
-        el("p", { class: "form-error", role: "alert" }, S.error),
+        el("p", { class: "form-error", role: "alert" }, message),
         el("button", { type: "button", class: "btn btn-line", onclick: refresh }, S.retry)));
     }
   }
