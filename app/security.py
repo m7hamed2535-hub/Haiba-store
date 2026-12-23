@@ -43,11 +43,12 @@ def record_attempt(key: str):
     db.execute("INSERT INTO throttle (key, ts) VALUES (?, ?)", (key, time.time()))
 
 
-def authenticate(username: str, password: str):
+def authenticate_owner(password: str):
+    """Authenticate the single owner account using its password only."""
     global _DUMMY_HASH
-    admin = db.one("SELECT * FROM admins WHERE username = ?", (username.strip().lower(),))
+    admin = db.one("SELECT * FROM admins WHERE role = 'owner' ORDER BY id LIMIT 1")
     if admin is None:
-        # spend the same time as a real check, so usernames cannot be probed
+        # Keep response timing similar even when no owner account exists.
         _DUMMY_HASH = _DUMMY_HASH or hash_password(secrets.token_hex(8))
         check_password_hash(_DUMMY_HASH, password)
         return None
