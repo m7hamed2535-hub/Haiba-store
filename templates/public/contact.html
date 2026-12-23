@@ -1,0 +1,7 @@
+{% extends "public/base.html" %}{% block title %}{{ t('contact.title') }}{% endblock %}{% block content %}
+<header class="page-title"><p class="eyebrow">HAIBA BRAND</p><h1>{{ t('contact.title') }}</h1></header><section class="narrow prose">
+{% set shown = false %}
+{% if settings.get('whatsapp_number') %}<p><strong>{{ t('contact.whatsapp') }}:</strong> <a href="{{ wa_link }}" rel="noopener">{{ settings.get('whatsapp_number') }}</a></p>{% set shown=true %}{% endif %}
+{% for key,label in [('email','contact.email'),('phone','contact.phone'),('address','contact.address')] %}{% if settings.get(key) %}<p><strong>{{ t(label) }}:</strong> {{ settings.get(key) }}</p>{% set shown=true %}{% endif %}{% endfor %}
+<div class="socials">{% for key in ['instagram','tiktok','facebook'] %}{% if settings.get(key) %}<a href="{{ settings.get(key) }}" target="_blank" rel="noopener">{{ key|capitalize }}</a>{% endif %}{% endfor %}</div>
+{% if not shown %}<p>{{ t('contact.none') }}</p>{% endif %}</section>{% endblock %}

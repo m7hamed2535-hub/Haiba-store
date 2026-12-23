@@ -1,0 +1,12 @@
+{% extends "public/base.html" %}{% block title %}{{ t('checkout.title') }}{% endblock %}{% block content %}
+<header class="page-title"><p class="eyebrow">HAIBA BRAND</p><h1>{{ t('checkout.title') }}</h1></header>
+<section class="checkout" data-checkout data-key="{{ client_key }}" data-ready="{{ 'true' if settings.get('whatsapp_number') else 'false' }}">
+<form class="checkout-form" autocomplete="on"><h2>{{ t('checkout.details') }}</h2>
+<label>{{ t('checkout.name') }}<input name="name" autocomplete="name" required maxlength="80"></label>
+<label>{{ t('checkout.phone') }}<input name="phone" type="tel" autocomplete="tel" maxlength="24"></label>
+<label data-zone-field hidden>{{ t('checkout.zone') }}<select name="zone"><option value="">{{ t('checkout.zone_pick') }}</option></select></label>
+<div><label>{{ t('checkout.code') }}</label><div class="inline"><input name="code" maxlength="40"><button type="button" class="btn btn-line" data-apply-code>{{ t('checkout.apply') }}</button></div><p class="hint" data-code-state aria-live="polite"></p></div>
+<label>{{ t('checkout.notes') }}<textarea name="notes" rows="3" maxlength="500"></textarea></label>
+<p class="form-error" data-error role="alert"></p><button class="btn btn-dark" type="submit" disabled>{{ t('checkout.button') }}</button>
+<p class="notice">{{ t('checkout.important') }}</p></form>
+<aside><h2>{{ t('cart.review') }}</h2><div data-cart-view data-plain></div><dl class="totals" data-totals></dl></aside></section>{% endblock %}

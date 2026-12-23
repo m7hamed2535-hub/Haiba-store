@@ -1,0 +1,5 @@
+{% extends "public/base.html" %}{% block title %}{{ t('order.title') }}{% endblock %}{% block content %}
+<section class="narrow order-page"><p class="eyebrow">HAIBA BRAND</p><h1>{{ t('order.title') }}</h1><p class="notice">{{ t('order.pending') }}</p><p><strong>{{ t('order.ref') }}:</strong> {{ order.ref }}</p>
+<ul class="order-lines">{% for item in items %}<li><span>{{ item.name }} · {{ item.size }} · {{ item.color }} × {{ item.qty }}</span><strong>{{ money(item.line_total) }}</strong></li>{% endfor %}</ul>
+<a class="btn btn-dark" href="{{ url }}" target="_blank" rel="noopener" data-wa-open="{{ order.token }}">{{ t('order.open') }}</a>
+<button class="btn btn-line" type="button" data-clear-cart>{{ t('order.clear') }}</button><p><a href="{{ url_for('public.shop') }}">{{ t('product.continue') }}</a></p></section>{% endblock %}
