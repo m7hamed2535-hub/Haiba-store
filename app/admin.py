@@ -1,4 +1,6 @@
 """Owner-only dashboard. Every view except login needs the 'owner' role."""
+import hmac
+import os
 import re
 import secrets
 from datetime import date, datetime, timedelta, timezone
@@ -114,7 +116,41 @@ def login():
             security.record_attempt(user_key)
             security.record_attempt(ip_key)
             error = "Wrong username or password."
-    return render_template("admin/login.html", error=error, no_admin=no_admin), 401 if error else 200
+    can_setup = bool(os.environ.get("HAIBA_OWNER_SETUP_TOKEN")) and no_admin
+    return render_template("admin/login.html", error=error, no_admin=no_admin, can_setup=can_setup), 401 if error else 200
+
+
+@bp.route("/first-owner", methods=["GET", "POST"])
+def first_owner():
+    """One-time owner setup, enabled only by a server-side token and an empty admin table."""
+    if db.one("SELECT 1 FROM admins LIMIT 1"):
+        abort(404)
+    expected = os.environ.get("HAIBA_OWNER_SETUP_TOKEN", "")
+    if not expected:
+        abort(404)
+
+    error = None
+    if request.method == "POST":
+        supplied = request.form.get("setup_token", "")
+        if not hmac.compare_digest(supplied, expected):
+            error = "The setup code is not correct."
+        else:
+            username = request.form.get("username", "").strip().lower()[:60]
+            password = request.form.get("password", "")
+            repeated = request.form.get("repeat", "")
+            if password != repeated:
+                error = "The two passwords do not match."
+            elif len(password) > 200:
+                error = "The password is too long."
+            else:
+                try:
+                    security.create_admin(username, password, role="owner")
+                    admin = db.one("SELECT * FROM admins WHERE username = ?", (username,))
+                    security.log_in(admin)
+                    return redirect(url_for("admin.dashboard"))
+                except ValueError as exc:
+                    error = str(exc)
+    return render_template("admin/first_owner.html", error=error), 200 if not error else 400
 
 
 @bp.post("/logout")
