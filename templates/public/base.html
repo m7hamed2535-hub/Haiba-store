@@ -14,7 +14,7 @@ body{background:var(--ivory);color:var(--black)}.site-head{position:sticky;top:0
 <script id="strings" type="application/json">{{ {
 "add":t("product.add"),"added":t("product.added"),"button":t("checkout.button"),"checkoutUrl":url_for("public.checkout"),"chooseSize":t("product.choose_size"),"cleared":t("order.cleared"),"codeBad":t("checkout.code_bad"),"codeOk":t("checkout.code_ok"),"color":t("product.color"),"decrease":t("product.decrease"),"delivery":t("cart.delivery"),"discount":t("cart.discount"),"discover":t("home.discover"),"each":t("cart.each"),"empty":t("cart.empty"),"error":t("cart.error"),"failed":t("checkout.failed"),"inStock":t("product.in_stock"),"increase":t("product.increase"),"plusDelivery":t("cart.plus_delivery"),"quantity":t("cart.quantity"),"remove":t("cart.remove"),"retry":t("cart.retry"),"review":t("cart.review"),"sending":t("checkout.sending"),"shopUrl":url_for("public.shop"),"size":t("product.size"),"soldOut":t("product.sold_out"),"lowStock":t("product.low_stock"),"subtotal":t("cart.subtotal"),"total":t("cart.total"),"zonePick":t("checkout.zone_pick")
 }|tojson }}</script>
-<script src="{{ url_for('static', filename='js/store.js') }}" defer></script>
+<script src="{{ url_for('static', filename='js/store.js') }}?v=20261223-3" defer></script>
 {% block head %}{% endblock %}
 </head><body>
 <a class="skip" href="#main">{{ t('skip') }}</a>
