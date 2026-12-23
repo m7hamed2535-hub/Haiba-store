@@ -2,6 +2,7 @@
 import json
 import os
 import sqlite3
+import re
 from datetime import datetime, timezone
 
 from flask import current_app, g
@@ -75,11 +76,99 @@ def now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
 
 
-def get_db() -> sqlite3.Connection:
+class _PgCursor:
+    def __init__(self, cursor, cached=None):
+        self._cursor = cursor
+        self._cached = cached
+
+    @property
+    def lastrowid(self):
+        return self._cached.get("id") if self._cached else None
+
+    @property
+    def rowcount(self):
+        return self._cursor.rowcount
+
+    def fetchone(self):
+        if self._cached is not None:
+            row, self._cached = self._cached, None
+            return row
+        return self._cursor.fetchone()
+
+    def fetchall(self):
+        rows = self._cursor.fetchall()
+        if self._cached is not None:
+            rows.insert(0, self._cached)
+            self._cached = None
+        return rows
+
+
+class _PgConnection:
+    """Compatibility layer for the existing parameterised SQL."""
+    _id_tables = {"admins", "products", "collections", "colors", "variants", "images",
+                  "zones", "discounts", "orders", "order_items", "looks", "throttle"}
+
+    @staticmethod
+    def _sql(sql):
+        statement = sql.strip()
+        ignore_insert = statement.upper().startswith("INSERT OR IGNORE INTO")
+        if ignore_insert:
+            statement = re.sub(r"^INSERT OR IGNORE INTO", "INSERT INTO", statement, flags=re.I)
+            statement += " ON CONFLICT DO NOTHING"
+        statement = re.sub(r"\bBEGIN IMMEDIATE\b", "BEGIN", statement, flags=re.I)
+        statement = re.sub(r"\bIS NOT\s+\?", "IS DISTINCT FROM ?", statement, flags=re.I)
+        return statement.replace("?", "%s")
+
+    def __init__(self, raw):
+        self.raw = raw
+
+    def execute(self, sql, args=()):
+        statement = self._sql(sql)
+        match = re.match(r"INSERT\s+INTO\s+([a-z_]+)", statement, re.I)
+        if match and match.group(1).lower() in self._id_tables and "ON CONFLICT" not in statement.upper() and "RETURNING" not in statement.upper():
+            statement += " RETURNING id"
+        cur = self.raw.execute(statement, tuple(args or ()))
+        cached = cur.fetchone() if statement.upper().endswith("RETURNING ID") else None
+        return _PgCursor(cur, cached)
+
+    def executemany(self, sql, rows):
+        return _PgCursor(self.raw.cursor().executemany(self._sql(sql), rows))
+
+    def executescript(self, script):
+        for statement in script.split(";"):
+            if statement.strip():
+                self.execute(statement)
+
+    def commit(self):
+        self.raw.commit()
+
+    def rollback(self):
+        self.raw.rollback()
+
+    def close(self):
+        self.raw.close()
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, exc_type, exc, tb):
+        self.rollback() if exc_type else self.commit()
+        return False
+
+
+def get_db():
     if "db" not in g:
-        g.db = sqlite3.connect(current_app.config["DATABASE"], timeout=15)
-        g.db.row_factory = sqlite3.Row
-        g.db.execute("PRAGMA foreign_keys = ON")
+        database_url = current_app.config.get("DATABASE_URL")
+        if database_url:
+            import psycopg
+            from psycopg.rows import dict_row
+            raw = psycopg.connect(database_url, connect_timeout=15, row_factory=dict_row)
+            g.db = _PgConnection(raw)
+        else:
+            conn = sqlite3.connect(current_app.config["DATABASE"], timeout=15)
+            conn.row_factory = sqlite3.Row
+            conn.execute("PRAGMA foreign_keys = ON")
+            g.db = conn
     return g.db
 
 
@@ -95,7 +184,12 @@ def init_app(app):
 
 def create_schema():
     db = get_db()
-    db.executescript(SCHEMA)
+    if current_app.config.get("DATABASE_URL"):
+        schema = SCHEMA.replace("INTEGER PRIMARY KEY", "BIGSERIAL PRIMARY KEY")
+        schema = schema.replace("INTEGER", "BIGINT").replace("REAL", "DOUBLE PRECISION")
+        db.executescript(schema)
+    else:
+        db.executescript(SCHEMA)
     db.commit()
 
 
