@@ -5,9 +5,9 @@ import secrets
 from urllib.parse import urlsplit
 
 from flask import (Blueprint, Response, abort, current_app, g, jsonify, redirect,
-                   render_template, request, send_from_directory, url_for)
+                   render_template, request, send_from_directory, url_for, send_file)
 
-from . import catalog, db, pricing, security, whatsapp
+from . import catalog, db, pricing, security, whatsapp, media
 from .i18n import money, t, tr
 from .media import url_for_image
 
@@ -158,9 +158,14 @@ def set_language(code):
 
 
 @bp.get("/media/<name>")
-def media(name):
-    response = send_from_directory(current_app.config["UPLOAD_DIR"], name)
+def media_file(name):
+    try:
+        data, content_type = media.read_upload(name)
+    except FileNotFoundError:
+        abort(404)
+    response = Response(data, mimetype=content_type)
     response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    response.headers["X-Content-Type-Options"] = "nosniff"
     return response
 
 
@@ -180,7 +185,6 @@ def sitemap():
 
 
 # ----- JSON -----------------------------------------------------------------
-
 def _payload():
     """JSON bodies only: a form on another website cannot send these."""
     if not request.is_json:
@@ -246,7 +250,6 @@ def api_order():
         return jsonify(error=" ".join(q["notices"]), quote=_public_quote(q)), 409
     if len(q["zones"]) > 1 and q["zone"] is None:
         return jsonify(error=t("checkout.need_zone"), field="zone"), 400
-    # never send a total the customer has not seen
     if data.get("expected_total") != q["total"]:
         return jsonify(error=t("checkout.total_changed"), quote=_public_quote(q)), 409
 
@@ -277,7 +280,6 @@ def api_order():
                 (*values, order_row["ref"], token, client_key, db.now()))
             order_id = cur.lastrowid
         elif existing["status"] == "submitted":
-            # same checkout page pressed again: update it, do not duplicate
             token, order_id = existing["token"], existing["id"]
             conn.execute(
                 "UPDATE orders SET customer_name=?, phone=?, notes=?, lang=?, subtotal=?, delivery_fee=?, "
