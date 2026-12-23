@@ -102,6 +102,16 @@ class _PgCursor:
             self._cached = None
         return rows
 
+    def __iter__(self):
+        # sqlite3.Cursor is iterable; several existing admin workflows rely on it.
+        return iter(self.fetchall())
+
+    def __len__(self):
+        return self.rowcount
+
+    def __getitem__(self, index):
+        return self.fetchall()[index]
+
 
 class _PgConnection:
     """Compatibility layer for the existing parameterised SQL."""
