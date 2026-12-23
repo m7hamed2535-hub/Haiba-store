@@ -82,7 +82,11 @@
       if (form) drawCheckout(data);
     } catch (err) {
       if (mine !== request) return;
-      const message = err instanceof TypeError ? S.error : (err.message || S.error);
+      console.error("HAIBA cart refresh failed", err);
+      const detail = err && err.message ? err.message : S.error;
+      const message = detail === "Failed to fetch"
+        ? `${S.error} — تعذر الوصول إلى الخادم.`
+        : `${S.error} — ${detail}`;
       views.forEach((view) => view.replaceChildren(
         el("p", { class: "form-error", role: "alert" }, message),
         el("button", { type: "button", class: "btn btn-line", onclick: refresh }, S.retry)));
