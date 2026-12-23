@@ -1,6 +1,7 @@
 """HAIBA BRAND store: Flask application factory."""
 import os
 import secrets
+from datetime import timedelta
 from pathlib import Path
 
 from flask import Flask, render_template, request
@@ -33,7 +34,9 @@ def create_app(config=None):
     app.config.update(
         SECRET_KEY=_secret_key(instance),
         DATABASE=str(instance / "haiba.db"),
+        DATABASE_URL=os.environ.get("DATABASE_URL", "").strip(),
         UPLOAD_DIR=str(instance / "uploads"),
+        PERMANENT_SESSION_LIFETIME=timedelta(days=14),
         MAX_CONTENT_LENGTH=40 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
