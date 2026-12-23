@@ -103,19 +103,16 @@ def login():
     error = None
     no_admin = db.one("SELECT COUNT(*) AS n FROM admins")["n"] == 0
     if request.method == "POST":
-        username = request.form.get("username", "")[:60]
         ip_key = f"login-ip:{request.remote_addr}"
-        user_key = f"login:{username.strip().lower()}:{request.remote_addr}"
-        if security.throttled(user_key, 5, 900) or security.throttled(ip_key, 20, 900):
+        if security.throttled(ip_key, 5, 900):
             error = "Too many attempts. Wait 15 minutes and try again."
         else:
-            admin = security.authenticate(username, request.form.get("password", "")[:200])
+            admin = security.authenticate_owner(request.form.get("password", "")[:200])
             if admin:
                 security.log_in(admin)
                 return redirect(url_for("admin.dashboard"))
-            security.record_attempt(user_key)
             security.record_attempt(ip_key)
-            error = "Wrong username or password."
+            error = "Wrong password."
     can_setup = bool(os.environ.get("HAIBA_OWNER_SETUP_TOKEN")) and no_admin
     return render_template("admin/login.html", error=error, no_admin=no_admin, can_setup=can_setup), 401 if error else 200
 
@@ -135,7 +132,6 @@ def first_owner():
         if not hmac.compare_digest(supplied, expected):
             error = "The setup code is not correct."
         else:
-            username = request.form.get("username", "").strip().lower()[:60]
             password = request.form.get("password", "")
             repeated = request.form.get("repeat", "")
             if password != repeated:
@@ -144,8 +140,10 @@ def first_owner():
                 error = "The password is too long."
             else:
                 try:
-                    security.create_admin(username, password, role="owner")
-                    admin = db.one("SELECT * FROM admins WHERE username = ?", (username,))
+                    # Keep the legacy username column internally for database compatibility;
+                    # the owner no longer needs to enter or remember a username.
+                    security.create_admin("owner", password, role="owner")
+                    admin = db.one("SELECT * FROM admins WHERE role = 'owner' ORDER BY id LIMIT 1")
                     security.log_in(admin)
                     return redirect(url_for("admin.dashboard"))
                 except ValueError as exc:
