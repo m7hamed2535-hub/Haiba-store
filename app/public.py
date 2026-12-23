@@ -59,6 +59,10 @@ def home():
         hero_left=url_for_image(s.get("hero_left", "")),
         hero_right=url_for_image(s.get("hero_right", "")),
         intro_image=url_for_image(s.get("intro_image", "")),
+        hero_background_image=url_for_image(s.get("hero_background_image", "")),
+        hero_background_color=s.get("hero_background_color", "#e9edf3"),
+        hero_overlay_color=s.get("hero_overlay_color", "#101e35"),
+        hero_overlay_opacity=s.get("hero_overlay_opacity", "0.60"),
     )
 
 
