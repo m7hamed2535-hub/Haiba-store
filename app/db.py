@@ -106,7 +106,7 @@ class _PgCursor:
 class _PgConnection:
     """Compatibility layer for the existing parameterised SQL."""
     _id_tables = {"admins", "products", "collections", "colors", "variants", "images",
-                  "zones", "discounts", "orders", "order_items", "looks", "throttle"}
+                  "zones", "discounts", "orders", "order_items", "looks"}
 
     @staticmethod
     def _sql(sql):
