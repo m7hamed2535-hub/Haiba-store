@@ -128,5 +128,7 @@ def url_for_image(name: str) -> str:
     if not name:
         return url_for("static", filename="img/no-photo.svg")
     if name.startswith("seed/"):
-        return url_for("static", filename=name)
+        # Seed records store paths relative to the image asset directory.
+        # The files live under static/img/, not static/seed/.
+        return url_for("static", filename=f"img/{name.split('/', 1)[1]}")
     return url_for("public.media", name=name)
