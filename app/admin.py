@@ -737,7 +737,7 @@ def _rescale_money(factor):
                               ("discounts", "min_subtotal")):
             conn.execute(f"UPDATE {table} SET {column} = CAST(ROUND({column} * ?) AS INTEGER) "
                          f"WHERE {column} IS NOT NULL", (factor,))
-        conn.execute("UPDATE discounts SET value = MAX(1, CAST(ROUND(value * ?) AS INTEGER)) WHERE kind='fixed'",
+        conn.execute("UPDATE discounts SET value = GREATEST(1, CAST(ROUND(value * ?) AS INTEGER)) WHERE kind='fixed'",
                      (factor,))
         for column in ("subtotal", "delivery_fee", "discount", "total"):
             conn.execute(f"UPDATE orders SET {column} = CAST(ROUND({column} * ?) AS INTEGER) "
