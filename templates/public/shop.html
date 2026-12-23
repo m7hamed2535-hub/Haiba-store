@@ -1,4 +1,4 @@
-{% extends "public/base.html" %}{% from "public/_card.html" import card %}
+{% extends "public/base.html" %}{% from "public/_card.html" import card with context %}
 {% block title %}{{ title }}{% endblock %}
 {% block content %}
 <header class="page-title"><p class="eyebrow">HAIBA BRAND</p><h1>{{ title }}</h1><p>{{ t('shop.count',count=items|length) }}</p></header>
