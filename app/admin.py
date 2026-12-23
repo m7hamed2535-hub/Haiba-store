@@ -198,7 +198,7 @@ def dashboard():
     top = db.query(
         f"SELECT i.name, SUM(i.qty) AS units, SUM(i.line_total) AS s FROM order_items i "
         f"JOIN orders o ON o.id = i.order_id WHERE o.status IN ({marks}) "
-        f"GROUP BY i.product_id ORDER BY units DESC LIMIT 6", catalog.SOLD_STATUSES)
+        f"GROUP BY i.product_id, i.name ORDER BY units DESC LIMIT 6", catalog.SOLD_STATUSES)
     low = db.query(
         "SELECT p.id, p.i18n, v.size, c.i18n AS color, v.stock FROM variants v JOIN products p ON p.id=v.product_id "
         "JOIN colors c ON c.id=v.color_id WHERE p.active=1 AND v.stock <= 2 ORDER BY v.stock, p.id LIMIT 12")
