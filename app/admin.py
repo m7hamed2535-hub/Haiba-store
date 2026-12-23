@@ -632,7 +632,9 @@ def lookbook():
 
 
 HOME_TEXT = {"hero": ("title", "subtitle"), "announcement": ("text",), "intro": ("title", "body")}
-HOME_IMAGES = ("hero_left", "hero_right", "intro_image")
+HOME_IMAGES = ("hero_left", "hero_right", "intro_image", "hero_background_image")
+HERO_COLOR_DEFAULTS = {"hero_background_color": "#e9edf3", "hero_overlay_color": "#101e35"}
+HERO_OVERLAY_LEVELS = ("0", "0.15", "0.30", "0.45", "0.60", "0.75", "0.90")
 
 
 @bp.route("/homepage", methods=["GET", "POST"])
@@ -641,6 +643,17 @@ def homepage():
     if request.method == "POST":
         values = {key: translations(f"{key}_", fields) for key, fields in HOME_TEXT.items()}
         values["announcement_on"] = "announcement_on" in request.form
+        for field, default in HERO_COLOR_DEFAULTS.items():
+            value = request.form.get(field, default).strip()
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+                flash("Choose a valid colour for the homepage hero.", "error")
+                return redirect(url_for("admin.homepage"))
+            values[field] = value.lower()
+        opacity = request.form.get("hero_overlay_opacity", "0.60")
+        if opacity not in HERO_OVERLAY_LEVELS:
+            flash("Choose a valid overlay strength.", "error")
+            return redirect(url_for("admin.homepage"))
+        values["hero_overlay_opacity"] = opacity
         try:
             for field in HOME_IMAGES:
                 values[field] = replace_image(field, db.settings().get(field, ""))
@@ -650,7 +663,8 @@ def homepage():
         db.save_settings(values)
         flash("Homepage updated.", "ok")
         return redirect(url_for("admin.homepage"))
-    return render_template("admin/homepage.html", s=db.settings(), images=HOME_IMAGES)
+    return render_template("admin/homepage.html", s=db.settings(), images=HOME_IMAGES,
+                           overlay_levels=HERO_OVERLAY_LEVELS)
 
 
 @bp.route("/pages", methods=["GET", "POST"])
