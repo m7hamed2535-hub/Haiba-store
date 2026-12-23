@@ -148,7 +148,7 @@
     }
     $("[data-code-state]", form).textContent =
       q.code_state === "ok" ? S.codeOk : q.code_state === "invalid" ? S.codeBad : "";
-    $("[data-totals]", form).replaceChildren(...totalsRows(q));
+    $("[data-totals]", checkout).replaceChildren(...totalsRows(q));
     $("[type=submit]", form).disabled = !q.lines.length;
   }
 
