@@ -8,8 +8,22 @@
   {{ lf('announcement_', 'text', 'Message', s.announcement or {}) }}</section>
 <section class="card"><h2>Main banner</h2>
   {{ lf('hero_', 'title', 'Headline', s.hero or {}) }}{{ lf('hero_', 'subtitle', 'Sentence under it', s.hero or {}, true, 2) }}
-  <div class="two">{{ photo('hero_left', s.hero_left, 'Left photo') }}{{ photo('hero_right', s.hero_right, 'Right photo') }}</div>
-  <p class="hint">Use tall portrait photos. They are cut at an angle, like a trouser leg.</p></section>
+  <h3>Homepage background</h3>
+  <p class="hint">Choose a full-width background image or a solid colour. The overlay controls how clearly the HAIBA text appears over the background.</p>
+  <label><span>Background type</span><select name="hero_background_mode"><option value="image" {% if (s.hero_background_mode or 'image') == 'image' %}selected{% endif %}>Use background image</option><option value="color" {% if s.hero_background_mode == 'color' %}selected{% endif %}>Use solid colour</option></select></label>
+  {{ photo('hero_background_image', s.hero_background_image, 'Portrait or landscape background image') }}
+  <div class="grid3">
+    <label><span>Background colour</span><input type="color" name="hero_background_color" value="{{ s.hero_background_color or '#e9edf3' }}"></label>
+    <label><span>Overlay colour</span><input type="color" name="hero_overlay_color" value="{{ s.hero_overlay_color or '#101e35' }}"></label>
+    <label><span>Overlay strength</span><select name="hero_overlay_opacity">{% for level in overlay_levels %}<option value="{{ level }}" {% if (s.hero_overlay_opacity or '0.60') == level %}selected{% endif %}>{{ (level|float * 100)|int }}%</option>{% endfor %}</select></label>
+  </div>
+  <p class="hint">To remove the uploaded image permanently, tick “Remove photo”. To keep it but display a plain colour, choose “Use solid colour”.</p>
+  <div class="hero-admin-preview" data-hero-preview style="--hero-preview-bg:{{ s.hero_background_color or '#e9edf3' }};--hero-preview-overlay:{{ s.hero_overlay_color or '#101e35' }};--hero-preview-opacity:{{ s.hero_overlay_opacity or '0.60' }};{% if s.hero_background_mode != 'color' and s.hero_background_image %}background-image:url('{{ image_url(s.hero_background_image) }}');{% endif %}">
+    <div><span>HAIBA</span><strong>The Art of Presence.</strong><small>Modern classic.</small></div>
+  </div>
+  <p class="hint">Preview of the background and text contrast. Save the page to publish the changes.</p>
+  <div class="two">{{ photo('hero_left', s.hero_left, 'Left collection photo') }}{{ photo('hero_right', s.hero_right, 'Right collection photo') }}</div>
+  <p class="hint">These two photos remain the collection images beside the headline.</p></section>
 <section class="card"><h2>Brand introduction</h2>
   {{ lf('intro_', 'title', 'Heading', s.intro or {}) }}{{ lf('intro_', 'body', 'Text', s.intro or {}, true, 4) }}
   {{ photo('intro_image', s.intro_image, 'Photo') }}</section>
