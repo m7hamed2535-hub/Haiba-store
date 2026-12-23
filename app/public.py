@@ -108,7 +108,8 @@ def cart():
 
 @bp.get("/checkout")
 def checkout():
-    return render_template("public/checkout.html", client_key=secrets.token_urlsafe(18),\n                           whatsapp_ready=bool(_whatsapp_number()))
+    return render_template("public/checkout.html", client_key=secrets.token_urlsafe(18),
+                           whatsapp_ready=bool(_whatsapp_number()))
 
 
 @bp.get("/order/<token>")
