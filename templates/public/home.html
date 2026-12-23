@@ -1,7 +1,7 @@
 {% extends "public/base.html" %}{% from "public/_card.html" import card with context %}
 {% block title %}HAIBA — The Art of Presence{% endblock %}
 {% block content %}
-<section class="hero">
+<section class="hero" style="--hero-background-color:{{ hero_background_color }};--hero-overlay-color:{{ hero_overlay_color }};--hero-overlay-opacity:{{ hero_overlay_opacity }};{% if hero_background_image %}background-image:url('{{ hero_background_image }}');{% endif %}">
 <div class="reveal"><p class="eyebrow">{{ t('brand.tagline') }}</p><h1>HAIBA</h1><p style="font:clamp(1.3rem,2.8vw,2rem) Cardo,serif;letter-spacing:.08em">The Art of Presence.</p><p>{{ settings.get('hero_subtitle','Modern classic. A considered wardrobe for every day.') }}</p><a class="btn btn-dark" href="{{ url_for('public.shop') }}">{{ t('home.discover') }}</a></div>
 <div class="hero-media"><img src="{{ hero_left }}" alt="HAIBA collection" data-depth="16"><img src="{{ hero_right }}" alt="Modern classic style" data-depth="-12"></div>
 </section>
