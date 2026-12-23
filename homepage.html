@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf, photo with context %}
+{% block title %}Homepage{% endblock %}
+{% block content %}
+<h1>Homepage</h1>
+<form method="post" enctype="multipart/form-data" class="stack">{{ csrf() }}
+<section class="card"><h2>Top banner message</h2>
+  <label class="check"><input type="checkbox" name="announcement_on" {% if s.announcement_on %}checked{% endif %}> Show a thin message bar above the menu</label>
+  {{ lf('announcement_', 'text', 'Message', s.announcement or {}) }}</section>
+<section class="card"><h2>Main banner</h2>
+  {{ lf('hero_', 'title', 'Headline', s.hero or {}) }}{{ lf('hero_', 'subtitle', 'Sentence under it', s.hero or {}, true, 2) }}
+  <div class="two">{{ photo('hero_left', s.hero_left, 'Left photo') }}{{ photo('hero_right', s.hero_right, 'Right photo') }}</div>
+  <p class="hint">Use tall portrait photos. They are cut at an angle, like a trouser leg.</p></section>
+<section class="card"><h2>Brand introduction</h2>
+  {{ lf('intro_', 'title', 'Heading', s.intro or {}) }}{{ lf('intro_', 'body', 'Text', s.intro or {}, true, 4) }}
+  {{ photo('intro_image', s.intro_image, 'Photo') }}</section>
+<button class="btn primary">Save homepage</button>
+</form>
+<p class="hint">Homepage collection tiles are set under Collections. Featured products are set on each product. The campaign banner is under Lookbook.</p>
+{% endblock %}

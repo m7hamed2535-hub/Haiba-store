@@ -1,0 +1,16 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import csrf with context %}
+{% block title %}Products{% endblock %}
+{% block content %}
+<div class="head"><h1>Products</h1><a class="btn primary" href="{{ url_for('admin.product_edit') }}">Add product</a></div>
+<form class="row" method="get"><input type="search" name="q" value="{{ search }}" placeholder="Search by name or code"><button class="btn">Search</button></form>
+{% if has_samples %}<form method="post" action="{{ url_for('admin.remove_samples') }}" data-confirm="Delete every sample product and sample lookbook entry? Products you created yourself stay.">{{ csrf() }}<button class="btn danger">Remove all sample products</button></form>{% endif %}
+<table class="list">
+<tr><th></th><th>Product</th><th class="num">Price</th><th class="num">In stock</th><th>Shown</th></tr>
+{% for p in products %}
+<tr><td><img class="thumb" src="{{ p.images[0].url }}" alt=""></td>
+<td><a href="{{ url_for('admin.product_edit', product_id=p.id) }}">{{ p.name or '(no name)' }}</a>{% if p.sample %} <em class="tag">sample</em>{% endif %}<br><small>{{ p.sku }}</small></td>
+<td class="num">{{ amount(p.price) }}</td><td class="num">{{ p.stock }}</td>
+<td>{{ 'Yes' if p.active else 'Hidden' }}{% if p.featured %} · homepage{% endif %}</td></tr>
+{% else %}<tr><td colspan="5" class="hint">No products yet. Add your first one.</td></tr>{% endfor %}
+</table>
+{% endblock %}

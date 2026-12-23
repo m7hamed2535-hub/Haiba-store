@@ -1,0 +1,19 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf, photo with context %}
+{% block title %}Lookbook{% endblock %}
+{% block content %}
+<h1>Lookbook and campaign</h1>
+<p class="hint">“Look” entries fill the lookbook. The first “Campaign” entry is the large banner on the homepage and at the top of the lookbook. Link an entry to a product so visitors can shop it.</p>
+{% macro fields(r) %}
+  {{ lf('', 'title', 'Title', content(r.i18n) if r else {}) }}{{ lf('', 'text', 'Short line', content(r.i18n) if r else {}) }}
+  {{ photo('image', r.image if r else '', 'Photo') }}
+  <div class="grid3">
+    <label><span>Type</span><select name="kind"><option value="look">Look</option><option value="campaign" {% if r and r.kind == 'campaign' %}selected{% endif %}>Campaign</option></select></label>
+    <label><span>Linked product</span><select name="product_id"><option value="">None</option>{% for p in products %}<option value="{{ p.id }}" {% if r and r.product_id == p.id %}selected{% endif %}>{{ tr(p.i18n, 'name', 'en') }}</option>{% endfor %}</select></label>
+    <label><span>Order</span><input name="position" value="{{ r.position if r else 50 }}" inputmode="numeric"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="active" {% if not r or r.active %}checked{% endif %}> Shown</label>
+{% endmacro %}
+{% for r in rows %}<form method="post" enctype="multipart/form-data" class="card">{{ csrf() }}<input type="hidden" name="id" value="{{ r.id }}">{{ fields(r) }}
+  <div class="row"><button class="btn primary">Save</button><button class="btn danger" name="delete" value="1" data-confirm="Delete this entry?">Delete</button></div></form>{% endfor %}
+<form method="post" enctype="multipart/form-data" class="card">{{ csrf() }}<h2>Add an entry</h2>{{ fields(none) }}<button class="btn primary">Add entry</button></form>
+{% endblock %}

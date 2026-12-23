@@ -1,0 +1,27 @@
+{% extends "admin/base.html" %}
+{% block title %}Overview{% endblock %}
+{% block content %}
+<h1>Overview</h1>
+{% if todo %}<section class="card todo"><h2>Before you launch</h2><ul>{% for text, link in todo %}<li><a href="{{ link }}">{{ text }}</a></li>{% endfor %}</ul></section>{% endif %}
+<div class="stats">
+  <div class="card stat"><span>Orders you confirmed</span><strong>{{ totals.n }}</strong></div>
+  <div class="card stat"><span>Value of those orders</span><strong>{{ amount(totals.s) or 0 }}</strong></div>
+  <div class="card stat"><span>Waiting for you</span><strong>{{ pending_count }}</strong><a href="{{ url_for('admin.orders', status='submitted') }}">Open</a></div>
+</div>
+<p class="hint">Sales figures count only orders you have marked Confirmed or later. A customer opening WhatsApp is not a sale.</p>
+<section class="card"><h2>Confirmed sales, last 14 days</h2>
+  <div class="bars" role="img" aria-label="Daily confirmed sales for the last 14 days">
+  {% for d in days %}<div class="col" title="{{ d.day }}: {{ amount(d.total) or 0 }} ({{ d.count }} orders)"><i style="height: {{ (d.total * 100 / peak)|round|int }}%"></i><span>{{ d.day[8:] }}</span></div>{% endfor %}
+  </div></section>
+<div class="two">
+  <section class="card"><h2>Best-selling pieces</h2>
+    {% if top %}<table><tr><th>Product</th><th class="num">Units</th><th class="num">Sales</th></tr>{% for r in top %}<tr><td>{{ r.name }}</td><td class="num">{{ r.units }}</td><td class="num">{{ amount(r.s) }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="hint">Nothing yet. Confirmed orders will appear here.</p>{% endif %}</section>
+  <section class="card"><h2>Low stock (2 or fewer)</h2>
+    {% if low %}<table><tr><th>Product</th><th>Size</th><th>Colour</th><th class="num">Left</th></tr>{% for r in low %}<tr><td><a href="{{ url_for('admin.product_edit', product_id=r.id) }}">{{ tr(r.i18n, 'name', 'en') }}</a></td><td>{{ r.size }}</td><td>{{ tr(r.color, 'name', 'en') }}</td><td class="num">{{ r.stock }}</td></tr>{% endfor %}</table>
+    {% else %}<p class="hint">Every size is well stocked.</p>{% endif %}</section>
+</div>
+<section class="card"><h2>Latest orders</h2>
+  {% if recent %}<table><tr><th>Reference</th><th>Customer</th><th>Status</th><th class="num">Total</th></tr>{% for o in recent %}<tr><td><a href="{{ url_for('admin.order_detail', order_id=o.id) }}">{{ o.ref }}</a></td><td>{{ o.customer_name }}</td><td>{{ STATUSES[o.status] }}</td><td class="num">{{ amount(o.total) }}</td></tr>{% endfor %}</table>
+  {% else %}<p class="hint">No orders yet.</p>{% endif %}</section>
+{% endblock %}

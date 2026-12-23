@@ -1,0 +1,16 @@
+{% macro card(p, eager=false) %}
+<article class="card" data-tilt>
+  <a class="card-link" href="{{ url_for('public.product', slug=p.slug) }}" data-product="{{ p.slug }}">
+    <span class="card-media">
+      <img src="{{ p.images[0].url }}" alt="{{ p.name }}" width="1200" height="1500" {% if not eager %}loading="lazy"{% endif %} decoding="async">
+      {% if p.images|length > 1 %}<img class="alt" src="{{ p.images[1].url }}" alt="" width="1200" height="1500" loading="lazy" decoding="async">{% endif %}
+      {% if p.stock == 0 %}<span class="flag">{{ t('product.sold_out') }}</span>{% endif %}
+    </span>
+    <span class="card-name">{{ p.name }}</span>
+  </a>
+  <div class="card-meta">
+    <span class="price">{{ money(p.price) }}</span>
+    <span class="dots">{% for c in p.colors %}<i style="--c: {{ c.hex }}" title="{{ c.name }}"></i>{% endfor %}<span class="sr-only">{{ p.colors|map(attribute='name')|join(', ') }}</span></span>
+  </div>
+</article>
+{% endmacro %}

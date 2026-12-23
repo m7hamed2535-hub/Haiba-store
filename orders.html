@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}
+{% block title %}Orders{% endblock %}
+{% block content %}
+<h1>Orders</h1>
+<p class="notice">Orders arrive here when a customer prepares a message. They are <strong>not confirmed</strong> until the customer sends it on WhatsApp and you reply. This dashboard does not read your WhatsApp chats: check WhatsApp, then mark the order here.</p>
+<form class="row filters" method="get">
+  <input type="search" name="q" value="{{ search }}" placeholder="Reference, name, phone or product">
+  <select name="status" aria-label="Status"><option value="">All statuses</option>{% for k, v in STATUSES.items() %}<option value="{{ k }}" {% if k == status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select>
+  <label>From <input type="date" name="from" value="{{ since }}"></label><label>To <input type="date" name="to" value="{{ until }}"></label>
+  <button class="btn">Filter</button>
+</form>
+<table class="list">
+<tr><th>Reference</th><th>Received (UTC)</th><th>Customer</th><th>Status</th><th>WhatsApp link</th><th class="num">Total</th></tr>
+{% for o in rows %}<tr>
+<td><a href="{{ url_for('admin.order_detail', order_id=o.id) }}">{{ o.ref }}</a></td><td>{{ o.created_at }}</td><td>{{ o.customer_name }}<br><small>{{ o.phone }}</small></td>
+<td><span class="pill {{ o.status }}">{{ STATUSES[o.status] }}</span></td>
+<td>{{ 'Opened' if o.whatsapp_opened_at else 'Not opened' }}</td><td class="num">{{ amount(o.total) }}</td></tr>
+{% else %}<tr><td colspan="6" class="hint">No orders match.</td></tr>{% endfor %}
+</table>
+{% endblock %}

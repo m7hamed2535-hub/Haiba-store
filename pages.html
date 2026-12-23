@@ -1,0 +1,12 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf with context %}
+{% block title %}Policy pages{% endblock %}
+{% block content %}
+<h1>About and policy pages</h1>
+<p class="hint">Plain text. Start a line with “## ” for a heading and leave a blank line between paragraphs. Replace everything in [square brackets] with your real details. Have the policies checked against the laws of the country where you sell.</p>
+{% for slug in slugs %}
+<form method="post" class="card" id="{{ slug }}">{{ csrf() }}<input type="hidden" name="slug" value="{{ slug }}">
+  <h2>{{ slug|capitalize }}</h2>
+  {{ lf('', 'title', 'Title', rows.get(slug, {})) }}{{ lf('', 'body', 'Text', rows.get(slug, {}), true, 9) }}
+  <button class="btn primary">Save {{ slug }}</button></form>
+{% endfor %}
+{% endblock %}

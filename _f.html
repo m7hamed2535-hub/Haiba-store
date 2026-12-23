@@ -1,0 +1,16 @@
+{% macro lf(prefix, field, label, data, area=false, rows=3) %}
+{% for code, name in langs %}
+<label class="lf"><span>{{ label }} <em>{{ name }}</em></span>
+{% if area %}<textarea name="{{ prefix }}{{ code }}_{{ field }}" rows="{{ rows }}" dir="{{ 'rtl' if code == 'ar' else 'ltr' }}">{{ (data.get(code) or {}).get(field, '') }}</textarea>
+{% else %}<input name="{{ prefix }}{{ code }}_{{ field }}" value="{{ (data.get(code) or {}).get(field, '') }}" dir="{{ 'rtl' if code == 'ar' else 'ltr' }}">{% endif %}
+</label>
+{% endfor %}
+{% endmacro %}
+{% macro csrf() %}<input type="hidden" name="csrf" value="{{ csrf_token() }}">{% endmacro %}
+{% macro photo(name, current, label='Photo') %}
+<div class="photo">
+  {% if current %}<img src="{{ image_url(current) }}" alt="">{% endif %}
+  <label><span>{{ label }}{% if current %} (choose a file to replace){% endif %}</span><input type="file" name="{{ name }}" accept="image/jpeg,image/png,image/webp"></label>
+  {% if current %}<label class="check"><input type="checkbox" name="remove_{{ name }}"> Remove photo</label>{% endif %}
+</div>
+{% endmacro %}

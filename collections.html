@@ -1,0 +1,22 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf, photo with context %}
+{% block title %}Collections{% endblock %}
+{% block content %}
+<h1>Collections</h1>
+<p class="hint">New Arrivals and Best Sellers are automatic and always available. Tick “Show on homepage” to put a collection in the homepage tiles.</p>
+{% for r in rows %}
+<form method="post" enctype="multipart/form-data" class="card" data-confirm-scope><input type="hidden" name="id" value="{{ r.id }}">{{ csrf() }}
+  <h2>{{ tr(r.i18n, 'name', 'en') }}</h2>
+  {{ lf('', 'name', 'Name', content(r.i18n)) }}{{ lf('', 'text', 'Short line', content(r.i18n)) }}
+  {{ photo('image', r.image, 'Tile photo') }}
+  <div class="grid3"><label><span>Order</span><input name="position" value="{{ r.position }}" inputmode="numeric"></label></div>
+  <label class="check"><input type="checkbox" name="active" {% if r.active %}checked{% endif %}> Available</label>
+  <label class="check"><input type="checkbox" name="featured" {% if r.featured %}checked{% endif %}> Show on homepage</label>
+  <div class="row"><button class="btn primary">Save</button><button class="btn danger" name="delete" value="1" data-confirm="Delete this collection? Products stay in the store.">Delete</button></div>
+</form>
+{% endfor %}
+<form method="post" enctype="multipart/form-data" class="card"><input type="hidden" name="id" value="">{{ csrf() }}
+  <h2>Add a collection</h2>{{ lf('', 'name', 'Name', {}) }}{{ lf('', 'text', 'Short line', {}) }}{{ photo('image', '', 'Tile photo') }}
+  <label class="check"><input type="checkbox" name="active" checked> Available</label>
+  <label class="check"><input type="checkbox" name="featured" checked> Show on homepage</label>
+  <input type="hidden" name="position" value="50"><button class="btn primary">Add collection</button></form>
+{% endblock %}

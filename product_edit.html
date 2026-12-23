@@ -1,0 +1,70 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf with context %}
+{% block title %}{{ 'Edit product' if p.id else 'New product' }}{% endblock %}
+{% block content %}
+<div class="head"><h1>{{ 'Edit product' if p.id else 'New product' }}</h1>{% if p.id %}<a href="{{ url_for('public.product', slug=p.slug) }}" target="_blank" rel="noopener">View in store</a>{% endif %}</div>
+<form method="post" enctype="multipart/form-data" class="stack" data-product-form>
+{{ csrf() }}
+<section class="card"><h2>Name and description</h2>
+  {{ lf('', 'name', 'Name', p.i18n) }}
+  {{ lf('', 'description', 'Description', p.i18n, true, 3) }}
+  {{ lf('', 'specs', 'Specifications (one per line, written “Label: value”)', p.i18n, true, 4) }}
+</section>
+<section class="card"><h2>Price and visibility</h2>
+  <div class="grid3">
+    <label><span>Price</span><input name="price" value="{{ p.price }}" inputmode="decimal" required></label>
+    <label><span>Product code (optional)</span><input name="sku" value="{{ p.sku }}"></label>
+    <label><span>Order in lists (small numbers first)</span><input name="position" value="{{ p.position }}" inputmode="numeric"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="active" {% if p.active %}checked{% endif %}> Available: show this product in the store</label>
+  <label class="check"><input type="checkbox" name="featured" {% if p.featured %}checked{% endif %}> Feature on the homepage</label>
+  <label class="check"><input type="checkbox" name="is_new" {% if p.is_new %}checked{% endif %}> Show in New Arrivals</label>
+  <label class="check"><input type="checkbox" name="bestseller" {% if p.bestseller %}checked{% endif %}> Always show in Best Sellers</label>
+  {% if p.sample %}<label class="check"><input type="checkbox" name="sample" checked> This is a sample product</label>{% endif %}
+  <input type="hidden" name="slug" value="{{ p.slug }}">
+</section>
+<section class="card"><h2>Collections</h2>
+  {% for c in collections %}<label class="check"><input type="checkbox" name="collections" value="{{ c.id }}" {% if c.id in chosen %}checked{% endif %}> {{ tr(c.i18n, 'name', 'en') }}</label>{% endfor %}
+  <p class="hint">New Arrivals and Best Sellers are filled by the two switches above.</p>
+</section>
+<section class="card"><h2>Colours</h2>
+  <div data-colors>
+  {% for c in colors %}
+  <div class="color-row" data-color-row>
+    <input type="hidden" name="color_key" value="{{ c.key }}">
+    <label><span>Swatch</span><input type="color" name="color_{{ c.key }}_hex" value="{{ c.hex }}"></label>
+    {{ lf('color_' ~ c.key ~ '_', 'name', 'Colour name', c.i18n) }}
+    <button type="button" class="btn danger small" data-remove-color>Remove colour</button>
+  </div>
+  {% endfor %}
+  </div>
+  <button type="button" class="btn" data-add-color>Add a colour</button>
+</section>
+<section class="card"><h2>Sizes and stock</h2>
+  <label><span>Sizes, separated by commas</span><input name="sizes" value="{{ sizes|join(', ') }}" placeholder="30, 32, 34, 36"></label>
+  <p class="hint">Enter how many you have of each size and colour. Zero shows as sold out. Removing a size or colour removes its stock.</p>
+  <div class="matrix" data-matrix data-stock='{{ stock|tojson }}'></div>
+</section>
+<section class="card"><h2>Photos</h2>
+  {% if images %}<div class="photos">
+  {% for i in images %}
+  <div class="photo-item"><img src="{{ i.url }}" alt="">
+    <label><span>Order</span><input name="image_{{ i.id }}_position" value="{{ i.position }}" inputmode="numeric"></label>
+    <label><span>Shows for colour</span><select name="image_{{ i.id }}_color" data-image-color data-current="{{ i.color_id or '' }}"><option value="">Any colour</option></select></label>
+    <label class="check"><input type="checkbox" name="image_{{ i.id }}_delete"> Delete photo</label>
+  </div>{% endfor %}</div>{% endif %}
+  <label><span>Add photos (JPG, PNG or WebP, up to 12 MB each)</span><input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple></label>
+  <p class="hint">Save first, then pick which colour each new photo belongs to. Use portrait photos (4 by 5) for the best fit. The first photo is the one shown in lists.</p>
+</section>
+<div class="sticky"><button class="btn primary">Save product</button><a class="btn" href="{{ url_for('admin.products') }}">Back to products</a></div>
+</form>
+<template id="color-template">
+  <div class="color-row" data-color-row><input type="hidden" name="color_key" value="__KEY__">
+    <label><span>Swatch</span><input type="color" name="color___KEY___hex" value="#111111"></label>
+    {% for code, name in langs %}<label class="lf"><span>Colour name <em>{{ name }}</em></span><input name="color___KEY___{{ code }}_name" dir="{{ 'rtl' if code == 'ar' else 'ltr' }}"></label>{% endfor %}
+    <button type="button" class="btn danger small" data-remove-color>Remove colour</button></div>
+</template>
+{% if p.id %}
+<form method="post" action="{{ url_for('admin.product_delete', product_id=p.id) }}" data-confirm="Delete this product for good? Past orders keep their details." class="danger-zone">{{ csrf() }}
+  <p>To hide a product without losing it, untick “Available” instead.</p><button class="btn danger">Delete product</button></form>
+{% endif %}
+{% endblock %}

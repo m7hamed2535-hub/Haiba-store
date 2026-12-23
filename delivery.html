@@ -1,0 +1,20 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf with context %}
+{% block title %}Delivery{% endblock %}
+{% block content %}
+<h1>Delivery fees</h1>
+<p class="hint">You decide every fee. If no option is active, customers see “To be confirmed” and you agree the fee on WhatsApp. With two or more active options, customers choose one at checkout.</p>
+{% for r in rows %}
+<form method="post" class="card">{{ csrf() }}<input type="hidden" name="id" value="{{ r.id }}">
+  {{ lf('', 'name', 'Name (for example, the city)', content(r.i18n)) }}
+  <div class="grid3"><label><span>Fee</span><input name="fee" value="{{ amount(r.fee) }}" inputmode="decimal" required></label>
+  <label><span>Free when the order is over (optional)</span><input name="free_over" value="{{ amount(r.free_over) }}" inputmode="decimal"></label>
+  <label><span>Order</span><input name="position" value="{{ r.position }}" inputmode="numeric"></label></div>
+  <label class="check"><input type="checkbox" name="active" {% if r.active %}checked{% endif %}> Active</label>
+  <div class="row"><button class="btn primary">Save</button><button class="btn danger" name="delete" value="1" data-confirm="Delete this delivery option?">Delete</button></div>
+</form>{% endfor %}
+<form method="post" class="card">{{ csrf() }}<h2>Add a delivery option</h2>
+  {{ lf('', 'name', 'Name (for example, the city)', {}) }}
+  <div class="grid3"><label><span>Fee</span><input name="fee" inputmode="decimal" required></label>
+  <label><span>Free when the order is over (optional)</span><input name="free_over" inputmode="decimal"></label></div>
+  <input type="hidden" name="active" value="1"><input type="hidden" name="position" value="50"><button class="btn primary">Add option</button></form>
+{% endblock %}

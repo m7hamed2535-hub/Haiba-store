@@ -1,0 +1,28 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import csrf with context %}
+{% block title %}{{ o.ref }}{% endblock %}
+{% block content %}
+<div class="head"><h1>Order {{ o.ref }}</h1><a href="{{ url_for('admin.orders') }}">All orders</a></div>
+<div class="two">
+<section class="card"><h2>Customer</h2>
+  <p><strong>{{ o.customer_name }}</strong><br>{{ o.phone or 'No phone given' }}{% if chat %}<br><a href="{{ chat }}" target="_blank" rel="noopener">Open a WhatsApp chat with this number</a>{% endif %}</p>
+  <p>Notes: {{ o.notes or '—' }}</p>
+  <p class="hint">Received {{ o.created_at }} UTC. Language: {{ o.lang }}. {{ 'The customer pressed the WhatsApp button at ' ~ o.whatsapp_opened_at ~ ' UTC. This does not prove the message was sent.' if o.whatsapp_opened_at else 'The customer has not pressed the WhatsApp button.' }}</p>
+</section>
+<section class="card"><h2>Status</h2>
+  <form method="post" class="stack">{{ csrf() }}
+    <p><span class="pill {{ o.status }}">{{ STATUSES[o.status] }}</span></p>
+    <label><span>Change status</span><select name="status">{% for k, v in STATUSES.items() %}<option value="{{ k }}" {% if k == o.status %}selected{% endif %}>{{ v }}</option>{% endfor %}</select></label>
+    <label><span>Your private note</span><textarea name="owner_note" rows="3" maxlength="1000">{{ o.owner_note }}</textarea></label>
+    <button class="btn primary">Save</button>
+    <p class="hint">Stock is deducted when you mark an order Confirmed or later, and returned if you cancel it or move it back to “Sent from website”.</p>
+  </form></section>
+</div>
+<section class="card"><h2>Items</h2>
+<table><tr><th>Product</th><th>Size</th><th>Colour</th><th class="num">Qty</th><th class="num">Each</th><th class="num">Line</th></tr>
+{% for i in items %}<tr><td>{{ i.name }}</td><td>{{ i.size }}</td><td>{{ i.color }}</td><td class="num">{{ i.qty }}</td><td class="num">{{ amount(i.unit_price) }}</td><td class="num">{{ amount(i.line_total) }}</td></tr>{% endfor %}</table>
+<dl class="totals"><div><dt>Product subtotal</dt><dd>{{ amount(o.subtotal) }}</dd></div>
+<div><dt>Delivery{% if o.delivery_label %} ({{ o.delivery_label }}){% endif %}</dt><dd>{{ 'to be confirmed' if o.delivery_fee is none else amount(o.delivery_fee) }}</dd></div>
+<div><dt>Discount{% if o.discount_label %} ({{ o.discount_label }}){% endif %}</dt><dd>{{ amount(o.discount) }}</dd></div>
+<div class="grand"><dt>Total</dt><dd>{{ amount(o.total) }}</dd></div></dl></section>
+<section class="card"><h2>Message prepared for the customer</h2><pre class="msg">{{ o.message }}</pre></section>
+{% endblock %}

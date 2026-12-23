@@ -1,0 +1,21 @@
+{% extends "admin/base.html" %}{% from "admin/_f.html" import lf, csrf with context %}
+{% block title %}Discounts{% endblock %}
+{% block content %}
+<h1>Discounts</h1>
+<p class="hint">Leave the code empty for an automatic discount. With a code, the customer types it at checkout. A customer gets the single best discount that applies. They do not add up.</p>
+{% macro fields(r) %}
+  {{ lf('', 'name', 'Label shown to customers', content(r.i18n) if r else {}) }}
+  <div class="grid3">
+    <label><span>Code (optional)</span><input name="code" value="{{ r.code if r else '' }}" dir="ltr"></label>
+    <label><span>Type</span><select name="kind"><option value="percent" {% if r and r.kind == 'percent' %}selected{% endif %}>Percent off</option><option value="fixed" {% if r and r.kind == 'fixed' %}selected{% endif %}>Fixed amount off</option></select></label>
+    <label><span>Value (percent, or amount)</span><input name="value" value="{{ (r.value if r.kind == 'percent' else amount(r.value)) if r else '' }}" inputmode="decimal" required></label>
+    <label><span>Minimum subtotal (optional)</span><input name="min_subtotal" value="{{ amount(r.min_subtotal) if r and r.min_subtotal else '' }}" inputmode="decimal"></label>
+    <label><span>Starts (optional)</span><input type="date" name="starts" value="{{ r.starts if r else '' }}"></label>
+    <label><span>Ends (optional)</span><input type="date" name="ends" value="{{ r.ends if r else '' }}"></label>
+  </div>
+  <label class="check"><input type="checkbox" name="active" {% if not r or r.active %}checked{% endif %}> Active</label>
+{% endmacro %}
+{% for r in rows %}<form method="post" class="card">{{ csrf() }}<input type="hidden" name="id" value="{{ r.id }}">{{ fields(r) }}
+  <div class="row"><button class="btn primary">Save</button><button class="btn danger" name="delete" value="1" data-confirm="Delete this discount?">Delete</button></div></form>{% endfor %}
+<form method="post" class="card">{{ csrf() }}<h2>Add a discount</h2>{{ fields(none) }}<button class="btn primary">Add discount</button></form>
+{% endblock %}
