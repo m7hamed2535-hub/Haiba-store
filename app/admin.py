@@ -654,6 +654,11 @@ def homepage():
             flash("Choose a valid overlay strength.", "error")
             return redirect(url_for("admin.homepage"))
         values["hero_overlay_opacity"] = opacity
+        mode = request.form.get("hero_background_mode", "color")
+        if mode not in ("image", "color"):
+            flash("Choose a valid homepage background mode.", "error")
+            return redirect(url_for("admin.homepage"))
+        values["hero_background_mode"] = mode
         try:
             for field in HOME_IMAGES:
                 values[field] = replace_image(field, db.settings().get(field, ""))
