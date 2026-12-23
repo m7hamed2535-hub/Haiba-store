@@ -1,4 +1,5 @@
 """Customer-facing pages and the two small JSON endpoints used by the cart."""
+import os
 import re
 import secrets
 from urllib.parse import urlsplit
@@ -14,6 +15,13 @@ bp = Blueprint("public", __name__)
 PAGES = ("about", "faq", "shipping", "returns", "privacy", "terms")
 
 
+def _whatsapp_number():
+    """Prefer the saved dashboard number, with Render env as a reliable fallback."""
+    saved = db.settings().get("whatsapp_number", "")
+    raw = saved or os.environ.get("HAIBA_WHATSAPP_NUMBER", "")
+    return whatsapp.normalize_number(raw)
+
+
 @bp.app_context_processor
 def shared():
     if request.blueprint == "admin":
@@ -22,7 +30,7 @@ def shared():
     return {
         "image_url": url_for_image,
         "nav_collections": catalog.collections(),
-        "wa_link": whatsapp.chat_url(s.get("whatsapp_number", "")),
+        "wa_link": whatsapp.chat_url(_whatsapp_number()),
         "page_url": page_url,
         "absolute": absolute,
     }
@@ -100,7 +108,7 @@ def cart():
 
 @bp.get("/checkout")
 def checkout():
-    return render_template("public/checkout.html", client_key=secrets.token_urlsafe(18))
+    return render_template("public/checkout.html", client_key=secrets.token_urlsafe(18),\n                           whatsapp_ready=bool(_whatsapp_number()))
 
 
 @bp.get("/order/<token>")
@@ -109,7 +117,7 @@ def order(token):
     if row is None:
         abort(404)
     items = db.query("SELECT * FROM order_items WHERE order_id = ?", (row["id"],))
-    url = whatsapp.chat_url(db.settings().get("whatsapp_number", ""), row["message"])
+    url = whatsapp.chat_url(_whatsapp_number(), row["message"])
     response = Response(render_template("public/order.html", order=row, items=items, url=url))
     response.headers["Cache-Control"] = "no-store"
     response.headers["X-Robots-Tag"] = "noindex"
@@ -210,7 +218,7 @@ def _text(data, key, limit):
 @bp.post("/api/orders")
 def api_order():
     data = _payload()
-    number = whatsapp.normalize_number(db.settings().get("whatsapp_number", ""))
+    number = _whatsapp_number()
     if not number:
         return jsonify(error=t("checkout.no_number")), 503
     name = " ".join(_text(data, "name", 80).split())
