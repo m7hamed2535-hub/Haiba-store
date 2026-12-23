@@ -1,5 +1,6 @@
 """SQLite storage. Money is stored as integers in minor units (e.g. cents)."""
 import json
+import os
 import sqlite3
 from datetime import datetime, timezone
 
@@ -127,6 +128,11 @@ def dumps(value) -> str:
 def settings() -> dict:
     if "settings" not in g:
         g.settings = {r["key"]: json.loads(r["value"]) for r in query("SELECT key, value FROM settings")}
+        # Render environment fallback keeps WhatsApp ordering configured even
+        # before the owner has saved the number in the dashboard.
+        env_number = os.environ.get("HAIBA_WHATSAPP_NUMBER", "").strip()
+        if env_number and not g.settings.get("whatsapp_number"):
+            g.settings["whatsapp_number"] = env_number
     return g.settings
 
 
