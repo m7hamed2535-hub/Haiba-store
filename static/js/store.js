@@ -217,6 +217,23 @@
     refresh();
   });
 
+  /* Product-card colour selector: switch the listing photo without opening the product. */
+  document.addEventListener("click", (e) => {
+    const swatch = e.target.closest("[data-card-swatch]");
+    if (!swatch) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const card = swatch.closest(".card");
+    const main = card && $("[data-card-main]", card);
+    if (!main) return;
+    const image = swatch.dataset.image;
+    main.src = image;
+    const alternate = $("[data-card-alt]", card);
+    if (alternate) alternate.src = image;
+    $("[data-card-swatch]", card).forEach((button) =>
+      button.setAttribute("aria-pressed", button === swatch ? "true" : "false"));
+  });
+
   /* product window: fetch the same markup the product page uses */
   let opener = null;
   document.addEventListener("click", async (e) => {
