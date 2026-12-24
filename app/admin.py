@@ -1,5 +1,9 @@
 """Owner-only dashboard. Every view except login needs the 'owner' role."""
 import hmac
+import hashlib
+import smtplib
+import ssl
+from email.message import EmailMessage
 import os
 import re
 import secrets
@@ -92,6 +96,92 @@ def replace_image(field, current):
         media.delete_upload(current)
         return ""
     return current
+
+
+
+def _send_owner_reset_email(recipient, reset_url):
+    """Send a short-lived owner password reset link using Gmail SMTP."""
+    host = os.environ.get("HAIBA_SMTP_HOST", "smtp.gmail.com")
+    port = int(os.environ.get("HAIBA_SMTP_PORT", "587"))
+    username = os.environ.get("HAIBA_SMTP_USER", "")
+    password = os.environ.get("HAIBA_SMTP_PASSWORD", "")
+    sender = os.environ.get("HAIBA_EMAIL_FROM", username)
+    if not all((username, password, sender)):
+        current_app.logger.error("Owner reset email is not configured (SMTP credentials missing).")
+        return False
+    message = EmailMessage()
+    message["Subject"] = "Reset your HAIBA owner password"
+    message["From"] = sender
+    message["To"] = recipient
+    message.set_content(
+        "A password reset was requested for your HAIBA owner account.\\n\\n"
+        f"Use this one-time link within 30 minutes:\\n{reset_url}\\n\\n"
+        "If you did not request this, ignore this email."
+    )
+    try:
+        with smtplib.SMTP(host, port, timeout=15) as smtp:
+            smtp.ehlo()
+            smtp.starttls(context=ssl.create_default_context())
+            smtp.ehlo()
+            smtp.login(username, password)
+            smtp.send_message(message)
+        return True
+    except Exception:
+        current_app.logger.exception("Could not send HAIBA owner password reset email.")
+        return False
+
+
+@bp.route("/forgot-password", methods=["GET", "POST"])
+def forgot_password():
+    if request.method == "POST":
+        supplied = request.form.get("email", "").strip().lower()
+        configured = os.environ.get("HAIBA_OWNER_EMAIL", "").strip().lower()
+        owner = db.one("SELECT id FROM admins WHERE role = 'owner' ORDER BY id LIMIT 1")
+        # Always show the same response, whether or not the address matches.
+        if owner and configured and supplied == configured:
+            db.execute("DELETE FROM owner_reset_tokens WHERE expires_at < ? OR used_at <> ''",
+                       (datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"),))
+            token = secrets.token_urlsafe(32)
+            token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+            expires = (datetime.now(timezone.utc) + timedelta(minutes=30)).strftime("%Y-%m-%d %H:%M:%S")
+            db.execute("INSERT INTO owner_reset_tokens (admin_id, token_hash, expires_at, used_at) VALUES (?,?,?, '')",
+                       (owner["id"], token_hash, expires))
+            reset_url = url_for("admin.reset_password", token=token, _external=True)
+            _send_owner_reset_email(configured, reset_url)
+        flash("If the address matches the HAIBA owner account, a reset link will be sent.", "ok")
+        return redirect(url_for("admin.forgot_password"))
+    return render_template("admin/forgot_password.html")
+
+
+@bp.route("/reset-password/<token>", methods=["GET", "POST"])
+def reset_password(token):
+    token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+    row = db.one(
+        "SELECT t.id AS token_id, t.admin_id FROM owner_reset_tokens t "
+        "JOIN admins a ON a.id = t.admin_id WHERE t.token_hash = ? AND t.used_at = '' "
+        "AND t.expires_at > ? AND a.role = 'owner' LIMIT 1",
+        (token_hash, datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")),
+    )
+    if not row:
+        return render_template("admin/reset_password.html", invalid=True), 400
+    if request.method == "POST":
+        password = request.form.get("password", "")
+        repeated = request.form.get("repeat", "")
+        if len(password) < security.MIN_PASSWORD:
+            flash(f"The new password needs at least {security.MIN_PASSWORD} characters.", "error")
+        elif len(password) > 200:
+            flash("The password is too long.", "error")
+        elif password != repeated:
+            flash("The two passwords do not match.", "error")
+        else:
+            db.execute("UPDATE admins SET password_hash = ?, session_version = session_version + 1 WHERE id = ?",
+                       (security.hash_password(password), row["admin_id"]))
+            db.execute("UPDATE owner_reset_tokens SET used_at = ? WHERE id = ?",
+                       (datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S"), row["token_id"]))
+            db.execute("DELETE FROM owner_reset_tokens WHERE admin_id = ?", (row["admin_id"],))
+            flash("Password reset successfully. Sign in with your new password.", "ok")
+            return redirect(url_for("admin.login"))
+    return render_template("admin/reset_password.html", invalid=False)
 
 
 # ----- login -----------------------------------------------------------------
