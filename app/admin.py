@@ -101,7 +101,7 @@ def login():
     if security.current_admin():
         return redirect(url_for("admin.dashboard"))
     error = None
-    no_admin = db.one("SELECT COUNT(*) AS n FROM admins")["n"] == 0
+    no_admin = db.one("SELECT 1 FROM admins WHERE role = 'owner' LIMIT 1") is None
     if request.method == "POST":
         ip_key = f"login-ip:{request.remote_addr}"
         if security.throttled(ip_key, 5, 900):
@@ -120,7 +120,7 @@ def login():
 @bp.route("/first-owner", methods=["GET", "POST"])
 def first_owner():
     """One-time owner setup, enabled only by a server-side token and an empty admin table."""
-    if db.one("SELECT 1 FROM admins LIMIT 1"):
+    if db.one("SELECT 1 FROM admins WHERE role = 'owner' LIMIT 1"):
         abort(404)
     expected = os.environ.get("HAIBA_OWNER_SETUP_TOKEN", "")
     if not expected:
