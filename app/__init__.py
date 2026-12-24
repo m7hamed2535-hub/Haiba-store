@@ -36,7 +36,7 @@ def create_app(config=None):
         DATABASE=str(instance / "haiba.db"),
         DATABASE_URL=os.environ.get("DATABASE_URL", "").strip(),
         UPLOAD_DIR=str(instance / "uploads"),
-        PERMANENT_SESSION_LIFETIME=timedelta(days=14),
+        PERMANENT_SESSION_LIFETIME=timedelta(days=90),
         MAX_CONTENT_LENGTH=40 * 1024 * 1024,
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
