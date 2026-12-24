@@ -131,4 +131,4 @@ def url_for_image(name: str) -> str:
         # Seed records store paths relative to the image asset directory.
         # The files live under static/img/, not static/seed/.
         return url_for("static", filename=f"img/{name.split('/', 1)[1]}")
-    return url_for("public.media", name=name)
+    return url_for("public.media_file", name=name)
