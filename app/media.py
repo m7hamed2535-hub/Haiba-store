@@ -5,6 +5,7 @@ import secrets
 from pathlib import Path
 
 from flask import current_app
+from botocore.config import Config
 
 try:
     from PIL import Image, ImageOps
@@ -43,6 +44,11 @@ def _s3():
         endpoint_url=endpoint,
         aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
+        # Neon Object Storage requires S3 path-style addressing and SigV4.
+        config=Config(
+            s3={"addressing_style": "path"},
+            signature_version="s3v4",
+        ),
     )
 
 
@@ -91,6 +97,12 @@ def save_upload(storage) -> str:
                 CacheControl="public, max-age=31536000, immutable",
             )
         except Exception as exc:
+            current_app.logger.exception(
+                "Neon image upload failed (bucket=%s, endpoint=%s, region=%s)",
+                os.environ.get("HAIBA_STORAGE_BUCKET", ""),
+                _storage_endpoint(),
+                os.environ.get("AWS_REGION", ""),
+            )
             raise ValueError("Image storage is temporarily unavailable. Nothing was saved; please retry.") from exc
     else:
         (Path(current_app.config["UPLOAD_DIR"]) / name).write_bytes(data)
