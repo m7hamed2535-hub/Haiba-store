@@ -11,7 +11,7 @@ from . import db
 
 HASH_METHOD = "pbkdf2:sha256:600000"  # available on every Python build, including Pydroid
 MIN_PASSWORD = 10
-SESSION_IDLE_SECONDS = 14 * 24 * 60 * 60
+SESSION_IDLE_SECONDS = 90 * 24 * 60 * 60
 _DUMMY_HASH = None
 
 
