@@ -22,14 +22,25 @@ def _storage_configured():
     ))
 
 
+def _storage_endpoint() -> str:
+    """Accept a Neon endpoint entered as either a host or a complete URL."""
+    endpoint = os.environ.get("AWS_ENDPOINT_URL_S3", "").strip().rstrip("/")
+    if endpoint and "://" not in endpoint:
+        endpoint = "https://" + endpoint
+    return endpoint
+
+
 def _s3():
     if not _storage_configured():
         return None
     import boto3
+    endpoint = _storage_endpoint()
+    if not endpoint.startswith(("https://", "http://")):
+        raise ValueError("HAIBA image storage endpoint is missing a valid URL scheme.")
     return boto3.client(
         "s3",
         region_name=os.environ["AWS_REGION"],
-        endpoint_url=os.environ["AWS_ENDPOINT_URL_S3"],
+        endpoint_url=endpoint,
         aws_access_key_id=os.environ["AWS_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["AWS_SECRET_ACCESS_KEY"],
     )
